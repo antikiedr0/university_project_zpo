@@ -1,0 +1,17 @@
+# Lokalna baza danych do developmentu.
+# Uruchomienie: docker compose up -d
+# Port 5433 na hoscie, zeby nie kolidowac z lokalnie zainstalowanym PostgreSQL.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: library
+      POSTGRES_USER: library
+      POSTGRES_PASSWORD: library
+    ports:
+      - "5433:5432"
+    volumes:
+      - library-db:/var/lib/postgresql/data
+
+volumes:
+  library-db:
