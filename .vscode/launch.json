@@ -1,0 +1,24 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // Uruchamia baze z docker-compose.yml, a potem aplikacje (port 8080)
+      "type": "java",
+      "name": "Backend (baza z docker compose)",
+      "request": "launch",
+      "mainClass": "pl.zpo.library.LibraryApplication",
+      "projectName": "library",
+      "cwd": "${workspaceFolder}/backend",
+      "preLaunchTask": "Baza: docker compose up"
+    },
+    {
+      // Uruchamia aplikacje z tymczasowa baza w Testcontainers (dane znikaja po zatrzymaniu)
+      "type": "java",
+      "name": "Backend (tymczasowa baza Testcontainers)",
+      "request": "launch",
+      "mainClass": "pl.zpo.library.TestLibraryApplication",
+      "projectName": "library",
+      "cwd": "${workspaceFolder}/backend"
+    }
+  ]
+}

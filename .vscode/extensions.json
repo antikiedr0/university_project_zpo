@@ -1,0 +1,7 @@
+{
+  // VS Code zaproponuje instalacje tych rozszerzen po otwarciu projektu
+  "recommendations": [
+    "vscjava.vscode-java-pack",
+    "vmware.vscode-boot-dev-pack"
+  ]
+}
