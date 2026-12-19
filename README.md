@@ -13,6 +13,7 @@ Dokumentacja:
 ## Technologie
 
 - Backend: Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL 17
+- Bezpieczeństwo: Spring Security, JWT (jjwt), BCrypt
 - Testy: JUnit 5, Mockito, MockMvc, Testcontainers
 - Dokumentacja API: Swagger UI (springdoc-openapi)
 - Frontend: React + TypeScript (w przygotowaniu)
@@ -58,33 +59,50 @@ backend/src/main/java/pl/zpo/library/
   exception/    wyjątki i globalna obsługa błędów
 ```
 
-## Endpointy (etap 1: katalog)
+## Endpointy
 
-| Metoda | Ścieżka | Opis |
-|---|---|---|
-| GET | `/api/categories` | Lista kategorii |
-| POST | `/api/categories` | Dodanie kategorii |
-| GET | `/api/items` | Katalog: `query` (tytuł, autor, ISBN), `categoryId`, `type`, `availableOnly`, `page`, `size`, `sort` |
-| GET | `/api/items/{id}` | Szczegóły pozycji z liczbą dostępnych egzemplarzy |
-| POST | `/api/items` | Dodanie książki (`"type": "BOOK"`) lub czasopisma (`"type": "MAGAZINE"`) |
-| PUT | `/api/items/{id}` | Edycja pozycji |
-| DELETE | `/api/items/{id}` | Usunięcie pozycji (nie, gdy egzemplarz jest wypożyczony lub zarezerwowany) |
-| GET | `/api/items/{id}/copies` | Egzemplarze pozycji |
-| POST | `/api/items/{id}/copies` | Dodanie egzemplarza |
-| GET | `/api/copies/{id}` | Szczegóły egzemplarza |
-| PATCH | `/api/copies/{id}/withdraw` | Wycofanie egzemplarza z obiegu |
+| Metoda | Ścieżka | Opis | Rola |
+|---|---|---|---|
+| POST | `/api/auth/register` | Rejestracja czytelnika | Gość |
+| POST | `/api/auth/login` | Logowanie, zwraca token JWT | Gość |
+| GET | `/api/users/me` | Profil zalogowanego użytkownika | Zalogowany |
+| GET | `/api/categories` | Lista kategorii | Gość |
+| POST | `/api/categories` | Dodanie kategorii | Bibliotekarz, Admin |
+| GET | `/api/items` | Katalog: `query` (tytuł, autor, ISBN), `categoryId`, `type`, `availableOnly`, `page`, `size`, `sort` | Gość |
+| GET | `/api/items/{id}` | Szczegóły pozycji z liczbą dostępnych egzemplarzy | Gość |
+| POST | `/api/items` | Dodanie książki (`"type": "BOOK"`) lub czasopisma (`"type": "MAGAZINE"`) | Bibliotekarz, Admin |
+| PUT | `/api/items/{id}` | Edycja pozycji | Bibliotekarz, Admin |
+| DELETE | `/api/items/{id}` | Usunięcie pozycji (nie, gdy egzemplarz jest wypożyczony lub zarezerwowany) | Bibliotekarz, Admin |
+| GET | `/api/items/{id}/copies` | Egzemplarze pozycji | Gość |
+| POST | `/api/items/{id}/copies` | Dodanie egzemplarza | Bibliotekarz, Admin |
+| GET | `/api/copies/{id}` | Szczegóły egzemplarza | Gość |
+| PATCH | `/api/copies/{id}/withdraw` | Wycofanie egzemplarza z obiegu | Bibliotekarz, Admin |
 
-Przykład dodania książki:
+Logowanie zwraca token JWT, który dołącza się w nagłówku `Authorization: Bearer <token>`. Konto zakłada się tylko
+jako czytelnik (`/api/auth/register`) - konta bibliotekarza i administratora na razie trzeba wstawić do bazy ręcznie
+(panel administratora do zarządzania kontami to kolejny etap).
+
+Przykład: rejestracja, logowanie i dodanie książki jako bibliotekarz.
 
 ```bash
-curl -X POST http://localhost:8080/api/items -H 'Content-Type: application/json' -d '{
+curl -X POST http://localhost:8080/api/auth/register -H 'Content-Type: application/json' -d '{
+  "email": "jan@example.com", "password": "sekret123", "firstName": "Jan", "lastName": "Kowalski",
+  "cardNumber": "CARD-001"
+}'
+
+TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login -H 'Content-Type: application/json' \
+  -d '{"email": "jan@example.com", "password": "sekret123"}' | jq -r .token)
+
+curl -X POST http://localhost:8080/api/items -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $TOKEN" -d '{
   "type": "BOOK", "title": "Dobry omen", "publicationYear": 1990, "categoryId": 1,
   "isbn": "978-83-7578-063-5", "publisher": "Prószyński", "pageCount": 400,
   "authors": [{"firstName": "Terry", "lastName": "Pratchett"}, {"firstName": "Neil", "lastName": "Gaiman"}]
 }'
 ```
 
-Logowanie i role (JWT) dojdą w kolejnym etapie. Na razie endpointy są otwarte.
+(powyższy `jan@example.com` jest czytelnikiem, więc ten ostatni request dostanie 403 - to tylko przykład składni;
+żeby faktycznie dodać książkę, token musi należeć do konta z rolą `LIBRARIAN` albo `ADMIN`)
 
 ## TODO
 
@@ -107,10 +125,10 @@ Kolejność według harmonogramu ze specyfikacji (rozdział 11). Numery FR i BR 
 - [ ] Lista autorów i wyszukiwanie po autorze jako osobny endpoint
 
 **Etap 3: użytkownicy i bezpieczeństwo**
-- [ ] Encje `User` (abstrakcyjna), `Reader`, `Librarian`, `Administrator` (SINGLE_TABLE)
-- [ ] Rejestracja czytelnika i logowanie z JWT (FR-01, FR-02)
-- [ ] Hasła w BCrypt, zabezpieczenie endpointów rolami
-- [ ] Profil użytkownika (FR-03)
+- [x] Encje `User` (abstrakcyjna), `Reader`, `Librarian`, `Administrator` (SINGLE_TABLE)
+- [x] Rejestracja czytelnika i logowanie z JWT (FR-01, FR-02)
+- [x] Hasła w BCrypt, zabezpieczenie endpointów rolami
+- [x] Profil użytkownika (FR-03)
 - [ ] Panel administratora: role i blokowanie kont (FR-04)
 
 **Etap 4: wypożyczenia i kary**
@@ -155,3 +173,5 @@ Kolejność według harmonogramu ze specyfikacji (rozdział 11). Numery FR i BR 
 - Sealed interface z pattern matching: `ItemRequest` → `BookRequest`, `MagazineRequest`
 - Typy generyczne: `PageResponse<T>`, `Mapper<E, D>`
 - Hierarchia wyjątków: `LibraryException` i jej podklasy
+- Dziedziczenie: abstrakcyjna `User` → `Reader`, `Librarian`, `Administrator` (SINGLE_TABLE)
+- Adapter: `UserPrincipal` opakowuje encję `User` na potrzeby Spring Security, żeby model domeny nie zależał od frameworka
