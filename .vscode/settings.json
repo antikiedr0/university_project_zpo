@@ -22,5 +22,6 @@
   "java.configuration.updateBuildConfiguration": "automatic",
   "files.exclude": {
     "**/target": true
-  }
+  },
+  "java.compile.nullAnalysis.mode": "automatic"
 }

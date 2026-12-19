@@ -4,17 +4,20 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.ComponentScan.Filter;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import pl.zpo.library.dto.PageResponse;
 import pl.zpo.library.exception.IllegalStateTransitionException;
 import pl.zpo.library.exception.ResourceNotFoundException;
 import pl.zpo.library.model.ItemType;
 import pl.zpo.library.repository.ItemSearchCriteria;
+import pl.zpo.library.security.JwtAuthenticationFilter;
 import pl.zpo.library.service.CatalogService;
 import pl.zpo.library.service.CopyService;
-import pl.zpo.library.dto.PageResponse;
 
 import java.util.List;
 
@@ -29,8 +32,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Testy warstwy web: walidacja, mapowanie bledow i parametry. Serwisy sa zamockowane. */
-@WebMvcTest(controllers = {ItemController.class, CopyController.class})
+// testy warstwy web: walidacja, mapowanie bledow i parametry, serwisy sa zamockowane
+// jwt filter wylaczony, bo potrzebuje calej reszty security - to sprawdzamy osobno w testach integracyjnych
+@WebMvcTest(controllers = {ItemController.class, CopyController.class},
+        excludeFilters = @Filter(type = FilterType.ASSIGNABLE_TYPE, classes = JwtAuthenticationFilter.class))
 class ItemControllerTest {
 
     @Autowired

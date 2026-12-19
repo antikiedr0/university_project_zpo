@@ -43,6 +43,16 @@ public class GlobalExceptionHandler {
         return domain(HttpStatus.BAD_REQUEST, ex);
     }
 
+    @ExceptionHandler(InvalidCredentialsException.class)
+    ResponseEntity<ErrorResponse> invalidCredentials(InvalidCredentialsException ex) {
+        return domain(HttpStatus.UNAUTHORIZED, ex);
+    }
+
+    @ExceptionHandler(AccountBlockedException.class)
+    ResponseEntity<ErrorResponse> accountBlocked(AccountBlockedException ex) {
+        return domain(HttpStatus.FORBIDDEN, ex);
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ErrorResponse> validation(MethodArgumentNotValidException ex) {
         List<ErrorResponse.FieldViolation> violations = ex.getBindingResult().getFieldErrors().stream()
